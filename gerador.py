@@ -1,9 +1,8 @@
 import os
 import json
 import asyncio
-import urllib.request
-import urllib.parse
 from google import genai
+from google.genai import types
 import edge_tts
 from moviepy import ImageClip, AudioFileClip, TextClip, CompositeVideoClip, concatenate_videoclips
 
@@ -21,7 +20,7 @@ Return ONLY valid JSON with this exact structure (no markdown, no extra text):
   "scenes": [
     {
       "narration": "First part of the spoken script (about 25-30 words).",
-      "image_prompt": "Minimalist luxury aesthetic, clean modern office desk, golden hour lighting, photorealistic, vertical 9:16"
+      "image_prompt": "Minimalist luxury aesthetic, clean modern office desk, golden hour lighting, photorealistic, vertical"
     }
   ]
 }
@@ -56,25 +55,34 @@ for i, scene in enumerate(data["scenes"]):
     audio_file = f"audio_{i}.mp3"
     img_file = f"img_{i}.jpg"
     
+    # Gerar narração
     asyncio.run(gerar_audio(scene["narration"], audio_file))
     audio_clip = AudioFileClip(audio_file)
     duracao = audio_clip.duration
     
-    prompt_encoded = urllib.parse.quote(scene["image_prompt"])
-    base_url = "https://pollinations.ai"
-    url = base_url + "/prompt/" + prompt_encoded + f"?width=1080&height=1920&nologo=true&seed={i+42}"
+    # Gerar imagem vertical usando o Imagen 3 do próprio Google Gemini
+    img_result = client.models.generate_images(
+        model="imagen-3.0-generate-002",
+        prompt=scene["image_prompt"],
+        config=types.GenerateImagesConfig(
+            number_of_images=1,
+            aspect_ratio="9:16",
+            output_mime_type="image/jpeg"
+        )
+    )
+    for generated_image in img_result.generated_images:
+        generated_image.image.save(img_file)
     
-    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-    with urllib.request.urlopen(req, timeout=60) as resp, open(img_file, 'wb') as f:
-        f.write(resp.read())
-    
+    # Criar clipe de imagem redimensionado para 1080x1920 com leve zoom
     img_clip = (
         ImageClip(img_file)
+        .resized((1080, 1920))
         .with_duration(duracao)
         .resized(lambda t: 1 + 0.04 * (t / duracao))
         .with_position("center")
     )
     
+    # Criar legenda centralizada
     txt_clip = (
         TextClip(
             font=font_path,
