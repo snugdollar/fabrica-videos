@@ -48,7 +48,7 @@ async def gerar_audio(texto, arquivo_saida):
     communicate = edge_tts.Communicate(texto, "en-US-AndrewNeural")
     await communicate.save(arquivo_saida)
 
-clips = []
+clips = list()
 font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 for i, scene in enumerate(data["scenes"]):
@@ -61,7 +61,9 @@ for i, scene in enumerate(data["scenes"]):
     duracao = audio_clip.duration
     
     prompt_encoded = urllib.parse.quote(scene["image_prompt"])
-    url = f"https://pollinations.ai{prompt_encoded}?width=1080&height=1920&nologo=true&seed={i+42}"
+    base_url = "https://pollinations.ai"
+    url = base_url + "/prompt/" + prompt_encoded + f"?width=1080&height=1920&nologo=true&seed={i+42}"
+    
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
     with urllib.request.urlopen(req, timeout=60) as resp, open(img_file, 'wb') as f:
         f.write(resp.read())
