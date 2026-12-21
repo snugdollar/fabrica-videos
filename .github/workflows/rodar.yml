@@ -1,0 +1,36 @@
+name: Fabrica de Videos
+
+on:
+  workflow_dispatch: # Permite você clicar em um botão para testar na hora
+  schedule:
+    - cron: '0 14 * * *' # Roda automaticamente todo dia às 11h da manhã (horário de Brasília)
+
+jobs:
+  gerar-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar bibliotecas
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install google-genai edge-tts moviepy pillow
+
+      - name: Executar robo de video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python gerador.py
+
+      - name: Salvar video pronto para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-financas-pronto
+          path: |
+            video_pronto.mp4
+            titulo.txt
