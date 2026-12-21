@@ -56,19 +56,16 @@ for i, scene in enumerate(data["scenes"]):
     audio_file = f"audio_{i}.mp3"
     img_file = f"img_{i}.jpg"
     
-    # Gerar narração
     asyncio.run(gerar_audio(scene["narration"], audio_file))
     audio_clip = AudioFileClip(audio_file)
     duracao = audio_clip.duration
     
-    # Baixar imagem gerada por IA gratuita (URL corrigida)
     prompt_encoded = urllib.parse.quote(scene["image_prompt"])
     url = f"https://pollinations.ai{prompt_encoded}?width=1080&height=1920&nologo=true&seed={i+42}"
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
     with urllib.request.urlopen(req, timeout=60) as resp, open(img_file, 'wb') as f:
         f.write(resp.read())
     
-    # Criar clipe de imagem com leve zoom
     img_clip = (
         ImageClip(img_file)
         .with_duration(duracao)
@@ -76,7 +73,6 @@ for i, scene in enumerate(data["scenes"]):
         .with_position("center")
     )
     
-    # Criar legenda centralizada usando fonte instalada no Ubuntu
     txt_clip = (
         TextClip(
             font=font_path,
